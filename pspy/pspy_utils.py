@@ -248,7 +248,7 @@ def create_binning_file(bin_size, n_bins, lmax=None, file_name=None):
         f.close()
 
 
-def read_binning_file(file_name, lmax):
+def read_binning_file(file_name, lmax, start_at_two=True):
     """Read a binningFile and truncate it to lmax, if bin_low lower than 2, set it to 2.
     format is bin_low, bin_high, bin_mean
 
@@ -262,7 +262,7 @@ def read_binning_file(file_name, lmax):
     bin_low, bin_hi, bin_cent = np.loadtxt(file_name, unpack=True)
     id = np.where(bin_hi < lmax)
     bin_low, bin_hi, bin_cent = bin_low[id], bin_hi[id], bin_cent[id]
-    if bin_low[0] < 2:
+    if start_at_two and bin_low[0] < 2:
         bin_low[0] = 2
     bin_hi = bin_hi.astype(int)
     bin_low = bin_low.astype(int)
@@ -368,6 +368,32 @@ def create_arbitrary_binning_file(delta_l_list, l_bound_list, binning_file=None)
 
     return lmin_list, lmax_list, lmean_list
 
+
+def binning_file_from_bin_edges(bin_edges, binning_file):
+    """
+    Builds a binning file from a 1D array that contains bin edges.
+    Nth bin goes from bin_edges[N-1] to bin_edges[N] - 1.
+    """
+    bin_low = bin_edges[:-1]
+    bin_hi = bin_edges[1:] - 1
+    bin_cent = (bin_low + bin_hi) / 2
+    bin_size = bin_hi - bin_low + 1
+
+    f = open("%s" % binning_file, mode="w")
+    for i in range(len(bin_low)):
+        f.write("%0.2f %0.2f %0.2f\n" % (bin_low[i], bin_hi[i], bin_cent[i]))
+    f.close()
+
+
+def bin_edges_from_binning_file(binning_file, lmax):
+    """
+    From a binning file, returns the bin edges as defined in binning_file_from_bin_edges
+    """
+    bin_low, bin_high, _, _ = read_binning_file(binning_file, lmax=lmax, start_at_two=False)
+
+    bin_edges = list(bin_low)
+    bin_edges.append(bin_high[-1] + 1)
+    return np.array(bin_edges)
 
 
 def is_symmetric(mat, tol=1e-8):
